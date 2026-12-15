@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { escapeHtml, extractBlock, stripCodeFences } from "../lib/extract";
 import { buildGeminiPrompt, GEMINI_SYSTEM_PROMPT } from "../lib/prompt";
+import { resolveGeminiModel } from "../lib/gemini";
 
 const SAMPLE = `<VIDEO_PROMPT>
 Use the attached image as the exact reference. alpha video prompt
@@ -50,6 +51,24 @@ describe("escapeHtml", () => {
   it("escapes &, <, > in the right order", () => {
     expect(escapeHtml("<a & b>")).toBe("&lt;a &amp; b&gt;");
     expect(escapeHtml("a < b & c > d")).toBe("a &lt; b &amp; c &gt; d");
+  });
+});
+
+describe("resolveGeminiModel", () => {
+  it("migrates the retired gemini-2.5-flash to the lite model", () => {
+    expect(resolveGeminiModel("gemini-2.5-flash")).toBe("gemini-3.5-flash-lite");
+    expect(resolveGeminiModel(" gemini-2.5-flash ")).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("defaults to the lite model when unset/empty", () => {
+    expect(resolveGeminiModel(undefined)).toBe("gemini-3.5-flash-lite");
+    expect(resolveGeminiModel(null)).toBe("gemini-3.5-flash-lite");
+    expect(resolveGeminiModel("")).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("respects an explicit non-retired model", () => {
+    expect(resolveGeminiModel("gemini-3.5-flash-lite")).toBe("gemini-3.5-flash-lite");
+    expect(resolveGeminiModel("some-other-model")).toBe("some-other-model");
   });
 });
 

@@ -14,11 +14,22 @@ interface GeminiResponse {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+/**
+ * Resolve the model to call. Google retired gemini-2.5-flash for new users
+ * (it now 404s and suggests gemini-3.5-flash-lite), so an env var still set
+ * to the old name — e.g. copied from an older .env — is migrated automatically
+ * instead of failing every request.
+ */
+export function resolveGeminiModel(configured?: string | null): string {
+  const model = configured?.trim();
+  if (!model || model === "gemini-2.5-flash") return DEFAULT_GEMINI_MODEL;
+  return model;
+}
+
 async function callGeminiOnce(input: GeminiImageInput, apiKey: string): Promise<string> {
-  // Default: gemini-2.5-flash now returns 404 "no longer available to new
-  // users" (Google's suggested replacement is gemini-3.5-flash-lite, verified
-  // working 2026-12-15). Override any time via GEMINI_MODEL.
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+  const model = resolveGeminiModel(process.env.GEMINI_MODEL);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const res = await fetch(url, {
